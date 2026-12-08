@@ -26,7 +26,15 @@ BACKGROUND_NODE_TYPES = {"FRAME", "COMPONENT", "INSTANCE", "SECTION", "COMPONENT
 
 
 def fetch_figma_file(file_key: str, token: str) -> dict | None:
-    """Fetch a Figma file, returning decoded JSON or ``None`` on failure."""
+    """Fetch file metadata and the document tree from Figma.
+
+    Args:
+        file_key: Identifier extracted from the Figma file URL.
+        token: Personal access token with permission to read the file.
+
+    Returns:
+        Decoded JSON, or None after printing a request or decoding error.
+    """
     print("\nConnecting to Figma API...")
     try:
         response = requests.get(
@@ -112,6 +120,7 @@ def get_text_contrast_requirement(node: dict) -> tuple[float, str, float | None,
     except (TypeError, ValueError):
         font_weight = None
 
+    # An override can change only part of the text layer.
     character_overrides = node.get("characterStyleOverrides") or []
     has_mixed_styles = any(str(override) != "0" for override in character_overrides)
     if has_mixed_styles:
@@ -142,10 +151,22 @@ def extract_text_nodes(
     background_source: str | None = None,
     background_issue: str | None = None,
 ) -> list[dict]:
-    """Recursively find text and track its nearest ancestor background."""
+    """Collect text-layer records while descending the Figma node tree.
+
+    Args:
+        node: Current Figma node.
+        results: Shared list to append to, created when omitted.
+        background: Inherited RGB background, if supported.
+        background_source: Name or ID of the supplying ancestor.
+        background_issue: Inherited reason the background cannot be scored.
+
+    Returns:
+        The accumulated text-layer records.
+    """
     if results is None:
         results = []
 
+    # GOTCHA: This follows ancestors and cannot detect overlapping siblings.
     node_background, node_issue = get_background_from_node(node)
     if node_background is not None:
         background = node_background
@@ -210,7 +231,14 @@ def calculate_contrast_ratio(
 
 
 def build_report_lines(text_nodes: list[dict]) -> tuple[list[str], dict[str, int]]:
-    """Create readable result lines and counts without duplicate entries."""
+    """Format and count unique results.
+
+    Args:
+        text_nodes: Layer records from extract_text_nodes().
+
+    Returns:
+        A pair of formatted rows and a dictionary of counts by status.
+    """
     lines = []
     counts = {"passed": 0, "failed": 0, "manual_review": 0}
     seen = set()
@@ -255,7 +283,16 @@ def build_report_lines(text_nodes: list[dict]) -> tuple[list[str], dict[str, int
 def write_report(
     text_nodes: list[dict], file_key: str, output_path: str | Path = "report.txt"
 ) -> bool:
-    """Print and save a contrast report, returning whether saving succeeded."""
+    """Print and save a contrast report.
+
+    Args:
+        text_nodes: Layer records to format.
+        file_key: Figma identifier displayed in the report header.
+        output_path: Destination for the UTF-8 report.
+
+    Returns:
+        True if the report was saved, otherwise False.
+    """
     lines, counts = build_report_lines(text_nodes)
     header = ["CONTRASTCHECK REPORT", f"File: {file_key}", "=" * 80]
     summary = (

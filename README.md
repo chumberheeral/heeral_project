@@ -84,6 +84,9 @@ and Figma files produce different results.
 
 ## Run the tests
 
+For the code walkthrough, development setup, and known issues, see the
+[developer guide](doc/developer-guide.md).
+
 ```bash
 python3 -m unittest discover -s tests -v
 ```
