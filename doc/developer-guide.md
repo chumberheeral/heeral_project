@@ -33,6 +33,28 @@ For live validation, run the CLI on several accessible files and give each
 run its own `--output` path. Compare representative pass, fail and review
 rows to the rendered Figma canvas. Record the file and observed outcome.
 
+## Live validation
+
+ContrastCheck successfully scanned the LifeGpt UX Case Study through the
+Figma API and saved a local report. The report contained **217 passes,
+28 failures, and 0 manual-review entries** after deduplication. This run
+confirmed that an authorized file could be fetched, scanned, and reported.
+The totals describe the tool's results under its background assumptions.
+
+To reproduce the workflow, open a Figma Design file your account can access
+and use a personal access token with the `file_content:read` permission.
+Set `FIGMA_TOKEN` privately in the same terminal, then run:
+
+```sh
+python3 main.py "YOUR_FIGMA_DESIGN_URL" --output live-test-report.txt
+```
+
+Use your own token and file access when reproducing the run. The
+generated LifeGpt report stays local because it contains design text.
+Testing additional files and walking through a live manual-review result
+remain open. A useful next case is text inside a frame with a visible
+gradient fill, which should trigger an unsupported-background reason.
+
 ## Walkthrough
 
 All production functions live in `main.py`. The application uses functions
